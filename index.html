@@ -1,0 +1,673 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WINTER DREAM | Merry Christmas</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+ background:#11172b;
+ color:#f8e7f0;
+ font-family:Georgia,serif
+}
+#scene{position:fixed;inset:0}
+canvas{display:block}
+header{
+ position:fixed;top:4%;left:0;width:100%;
+ text-align:center;pointer-events:none;
+ text-shadow:0 0 25px #dbaacb;
+ z-index:2
+}
+header small{
+ letter-spacing:.42em;font:10px Arial;
+ color:#e9cbdc
+}
+h1{
+ font-size:clamp(23px,4vw,40px);
+ font-weight:400;letter-spacing:.16em;
+ margin:12px 0
+}
+.hint{
+ position:fixed;bottom:20px;width:100%;
+ text-align:center;pointer-events:none;
+ font:10px Arial;letter-spacing:.2em;
+ color:#ead8e6;opacity:.65
+}
+#loading{
+ position:fixed;inset:0;display:grid;
+ place-items:center;background:#11172b;
+ color:#f1d9e8;font:12px Arial;
+ letter-spacing:.3em;z-index:5
+}
+</style>
+</head>
+<body>
+
+<div id="loading">CREATING WINTER DREAM...</div>
+<div id="scene"></div>
+
+<header>
+ <small>WINTER DREAM · FANTASY CHRISTMAS</small>
+ <h1>Merry Christmas</h1>
+</header>
+
+<div class="hint">DRAG TO ROTATE · SCROLL TO ZOOM</div>
+
+<script type="importmap">
+{
+ "imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+ }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from
+'three/addons/controls/OrbitControls.js';
+
+// =====================================
+// 1. SCENE
+// =====================================
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x121a32);
+scene.fog=new THREE.FogExp2(0x172039,0.018);
+
+const camera=new THREE.PerspectiveCamera(
+ 35,innerWidth/innerHeight,0.1,100
+);
+camera.position.set(0,4.7,15);
+
+const renderer=new THREE.WebGLRenderer({
+ antialias:true,alpha:false
+});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.2;
+
+document.querySelector('#scene').appendChild(renderer.domElement);
+
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,3.25,0);
+controls.enableDamping=true;
+controls.dampingFactor=.05;
+controls.enablePan=false;
+controls.minDistance=9;
+controls.maxDistance=21;
+controls.minPolarAngle=.65;
+controls.maxPolarAngle=1.9;
+
+// =====================================
+// 2. LIGHTING
+// =====================================
+
+scene.add(new THREE.HemisphereLight(
+ 0xdceaff,0x493247,1.25
+));
+
+function pointLight(color,power,position,distance){
+ const light=new THREE.PointLight(color,power,distance,2);
+ light.position.set(...position);
+ scene.add(light);
+ return light;
+}
+
+pointLight(0xffc5df,110,[-4,7,5],25);
+pointLight(0x9bcfff,85,[5,4,-4],24);
+pointLight(0xf3b6d5,65,[0,5,5],20);
+
+const starLight=pointLight(
+ 0xffdfc5,35,[0,7,0],12
+);
+
+// =====================================
+// 3. TREE ROOT
+// =====================================
+
+const tree=new THREE.Group();
+scene.add(tree);
+
+const random=(a,b)=>a+Math.random()*(b-a);
+
+// Place a tapered cylinder between two points.
+const helper=new THREE.Object3D();
+const axis=new THREE.Vector3(0,1,0);
+
+function putInstance(inst, index, start, end, radius){
+ const direction=end.clone().sub(start);
+ const length=direction.length();
+
+ helper.position.copy(start).add(end).multiplyScalar(.5);
+ helper.quaternion.setFromUnitVectors(
+  axis,direction.normalize()
+ );
+ helper.scale.set(radius,length,radius);
+ helper.updateMatrix();
+ inst.setMatrixAt(index,helper.matrix);
+}
+
+// =====================================
+// 4. TRUNK
+// =====================================
+
+const trunk=new THREE.Mesh(
+ new THREE.CylinderGeometry(.13,.24,6.1,20),
+ new THREE.MeshStandardMaterial({
+  color:0x60414b,
+  roughness:.9
+ })
+);
+trunk.position.y=2.9;
+tree.add(trunk);
+
+// =====================================
+// 5. NATURAL BRANCH SYSTEM
+// No stacked cones.
+// Main branches + secondary branches.
+// =====================================
+
+const branchGeometry=new THREE.CylinderGeometry(
+ .38,.65,1,6
+);
+
+const branchMaterial=new THREE.MeshStandardMaterial({
+ color:0xb77f9e,
+ roughness:.82
+});
+
+const twigMaterial=new THREE.MeshStandardMaterial({
+ color:0xd8abc3,
+ roughness:.7
+});
+
+// Precalculate branch positions.
+const mainBranches=[];
+const secondaryBranches=[];
+const needleData=[];
+
+for(let level=0;level<19;level++){
+
+ const t=level/19;
+ const y=.45+level*.315;
+ const outerRadius=2.05*Math.pow(1-t,.88)+.07;
+ const count=Math.round(13+Math.sin(level)*2);
+
+ for(let j=0;j<count;j++){
+
+  const angle=
+   j/count*Math.PI*2+level*.47+
+   random(-.12,.12);
+
+  const length=outerRadius*random(.76,1.02);
+
+  const start=new THREE.Vector3(
+   0,y,0
+  );
+
+  const end=new THREE.Vector3(
+   Math.cos(angle)*length,
+   y-random(.17,.34),
+   Math.sin(angle)*length
+  );
+
+  mainBranches.push({
+   start:start.clone(),
+   end:end.clone(),
+   radius:.09*(1-t*.5)
+  });
+
+  // Secondary branches along main boughs.
+  for(let s=1;s<=7;s++){
+
+   const u=s/8;
+   const anchor=start.clone().lerp(end,u);
+
+   const side=s%2===0?1:-1;
+   const sideAngle=angle+side*random(.35,.85);
+
+   const branchLength=
+    length*(.22+random(.04,.13))*(1-u*.42);
+
+   const tip=anchor.clone().add(
+    new THREE.Vector3(
+     Math.cos(sideAngle)*branchLength,
+     -branchLength*.28,
+     Math.sin(sideAngle)*branchLength
+    )
+   );
+
+   secondaryBranches.push({
+    start:anchor.clone(),
+    end:tip.clone(),
+    radius:.027
+   });
+
+   // Fine needles in two directions.
+   for(let n=0;n<9;n++){
+
+    const v=(n+1)/10;
+    const p=anchor.clone().lerp(tip,v);
+
+    for(const sign of [-1,1]){
+
+     const needleAngle=
+      sideAngle+sign*random(.35,.85);
+
+     const needleLength=random(.12,.24);
+
+     const q=p.clone().add(
+      new THREE.Vector3(
+       Math.cos(needleAngle)*needleLength,
+       -needleLength*.17,
+       Math.sin(needleAngle)*needleLength
+      )
+     );
+
+     needleData.push({
+      start:p.clone(),
+      end:q.clone(),
+      radius:random(.009,.015)
+     });
+    }
+   }
+  }
+ }
+}
+
+// Main branches, instanced for performance.
+const mainMesh=new THREE.InstancedMesh(
+ branchGeometry,branchMaterial,mainBranches.length
+);
+
+mainBranches.forEach((b,i)=>{
+ putInstance(mainMesh,i,b.start,b.end,b.radius);
+});
+mainMesh.instanceMatrix.needsUpdate=true;
+tree.add(mainMesh);
+
+// Secondary branches.
+const twigMesh=new THREE.InstancedMesh(
+ branchGeometry,twigMaterial,secondaryBranches.length
+);
+
+secondaryBranches.forEach((b,i)=>{
+ putInstance(twigMesh,i,b.start,b.end,b.radius);
+});
+twigMesh.instanceMatrix.needsUpdate=true;
+tree.add(twigMesh);
+
+// Fine needles.
+const needleGeometry=new THREE.ConeGeometry(
+ .5,1,5
+);
+const needleMaterial=new THREE.MeshStandardMaterial({
+ color:0xe6c5d7,
+ roughness:.68
+});
+
+const needleMesh=new THREE.InstancedMesh(
+ needleGeometry,needleMaterial,needleData.length
+);
+
+needleData.forEach((n,i)=>{
+ const direction=n.end.clone().sub(n.start);
+ const length=direction.length();
+
+ helper.position.copy(n.start).add(n.end).multiplyScalar(.5);
+ helper.quaternion.setFromUnitVectors(
+  axis,direction.normalize()
+ );
+ helper.scale.set(n.radius*2,length,n.radius*2);
+ helper.updateMatrix();
+ needleMesh.setMatrixAt(i,helper.matrix);
+});
+needleMesh.instanceMatrix.needsUpdate=true;
+tree.add(needleMesh);
+
+// =====================================
+// 6. PEARL ORNAMENTS
+// =====================================
+
+const pearlColors=[
+ 0xffd9e8,0xc8e2f7,0xf2c8dc,0xe5d3f1,0xffe9d3
+];
+
+for(let i=0;i<48;i++){
+
+ const y=random(.8,5.9);
+ const t=y/6.5;
+ const radius=2.0*Math.pow(1-t,.88)+.1;
+ const angle=random(0,Math.PI*2);
+ const size=random(.045,.085);
+
+ const pearl=new THREE.Mesh(
+  new THREE.SphereGeometry(size,20,16),
+  new THREE.MeshPhysicalMaterial({
+   color:pearlColors[i%5],
+   metalness:.35,
+   roughness:.16,
+   clearcoat:1
+  })
+ );
+
+ pearl.position.set(
+  Math.cos(angle)*radius,
+  y,
+  Math.sin(angle)*radius
+ );
+
+ tree.add(pearl);
+}
+
+// =====================================
+// 7. LIGHTS
+// =====================================
+
+const bulbs=[];
+const bulbGeometry=new THREE.SphereGeometry(
+ .025,10,8
+);
+
+const bulbColors=[
+ 0xffe6d3,0xffc9e0,0xcce7ff,0xfff3e7
+];
+
+for(let i=0;i<180;i++){
+
+ const y=random(.6,6.1);
+ const t=y/6.5;
+ const radius=2.0*Math.pow(1-t,.88)+.08;
+ const angle=random(0,Math.PI*2);
+ const color=bulbColors[i%4];
+
+ const material=new THREE.MeshStandardMaterial({
+  color,
+  emissive:color,
+  emissiveIntensity:.45,
+  roughness:.25
+ });
+
+ const bulb=new THREE.Mesh(
+  bulbGeometry,material
+ );
+
+ bulb.position.set(
+  Math.cos(angle)*radius,
+  y,
+  Math.sin(angle)*radius
+ );
+
+ tree.add(bulb);
+
+ bulbs.push({
+  mesh:bulb,
+  phase:random(0,Math.PI*2),
+  speed:random(.5,1.1),
+  base:random(.2,.4)
+ });
+}
+
+// =====================================
+// 8. EIGHT POINT STAR
+// =====================================
+
+const shape=new THREE.Shape();
+
+for(let i=0;i<16;i++){
+
+ const angle=Math.PI/2+i*Math.PI/8;
+ const radius=i%2===0?.49:.18;
+
+ const x=Math.cos(angle)*radius;
+ const y=Math.sin(angle)*radius;
+
+ if(i===0)shape.moveTo(x,y);
+ else shape.lineTo(x,y);
+}
+
+shape.closePath();
+
+const star=new THREE.Mesh(
+ new THREE.ExtrudeGeometry(shape,{
+  depth:.12,
+  bevelEnabled:true,
+  bevelSegments:4,
+  bevelSize:.035,
+  bevelThickness:.035
+ }),
+ new THREE.MeshStandardMaterial({
+  color:0xffe6c4,
+  metalness:.55,
+  roughness:.16,
+  emissive:0xffc5dc,
+  emissiveIntensity:1.6
+ })
+);
+
+star.position.set(0,6.55,0);
+tree.add(star);
+
+const starCore=new THREE.Mesh(
+ new THREE.SphereGeometry(.09,20,16),
+ new THREE.MeshBasicMaterial({color:0xffffff})
+);
+starCore.position.set(0,6.58,.12);
+tree.add(starCore);
+
+// =====================================
+// 9. SPIRAL GARLAND
+// =====================================
+
+const garlandPoints=[];
+
+for(let i=0;i<=600;i++){
+
+ const t=i/600;
+ const y=.5+t*5.9;
+ const radius=2.0*Math.pow(1-t,.88)+.05;
+ const angle=t*5.5*Math.PI*2;
+
+ garlandPoints.push(
+  new THREE.Vector3(
+   Math.cos(angle)*radius,
+   y,
+   Math.sin(angle)*radius
+  )
+ );
+}
+
+const garland=new THREE.Mesh(
+ new THREE.TubeGeometry(
+  new THREE.CatmullRomCurve3(garlandPoints),
+  600,.009,5,false
+ ),
+ new THREE.MeshStandardMaterial({
+  color:0xe8c5dc,
+  metalness:.6,
+  roughness:.25
+ })
+);
+tree.add(garland);
+
+// =====================================
+// 10. SNOW PARTICLES
+// =====================================
+
+const snowCount=1300;
+const snowPositions=new Float32Array(snowCount*3);
+const snowSpeeds=new Float32Array(snowCount);
+
+for(let i=0;i<snowCount;i++){
+
+ snowPositions[i*3]=random(-7,7);
+ snowPositions[i*3+1]=random(0,10);
+ snowPositions[i*3+2]=random(-5,5);
+
+ snowSpeeds[i]=random(.25,.85);
+}
+
+const snowGeometry=new THREE.BufferGeometry();
+
+snowGeometry.setAttribute(
+ 'position',
+ new THREE.BufferAttribute(snowPositions,3)
+);
+
+const snow=new THREE.Points(
+ snowGeometry,
+ new THREE.PointsMaterial({
+  color:0xf5edf7,
+  size:.035,
+  transparent:true,
+  opacity:.8,
+  depthWrite:false
+ })
+);
+
+scene.add(snow);
+
+// =====================================
+// 11. DREAMY BACKGROUND LIGHT
+// =====================================
+
+const glowColors=[
+ 0xe88bb8,0x85bce8,0xc59bd9,0xffd3e5
+];
+
+for(let i=0;i<32;i++){
+
+ const orb=new THREE.Mesh(
+  new THREE.SphereGeometry(random(.12,.32),16,12),
+  new THREE.MeshBasicMaterial({
+   color:glowColors[i%4],
+   transparent:true,
+   opacity:random(.035,.09),
+   depthWrite:false
+  })
+ );
+
+ orb.position.set(
+  random(-8,8),
+  random(.5,9),
+  random(-6,-2)
+ );
+
+ scene.add(orb);
+}
+
+// =====================================
+// 12. GROUND AND PEDESTAL
+// =====================================
+
+const ground=new THREE.Mesh(
+ new THREE.CircleGeometry(40,96),
+ new THREE.MeshStandardMaterial({
+  color:0x17192b,
+  roughness:.38,
+  metalness:.2
+ })
+);
+
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.16;
+scene.add(ground);
+
+const base=new THREE.Mesh(
+ new THREE.CylinderGeometry(1.65,1.75,.17,80),
+ new THREE.MeshStandardMaterial({
+  color:0x594151,
+  metalness:.7,
+  roughness:.25
+ })
+);
+
+base.position.y=-.06;
+scene.add(base);
+
+// =====================================
+// 13. ANIMATION
+// =====================================
+
+const clock=new THREE.Clock();
+
+function animate(){
+
+ requestAnimationFrame(animate);
+
+ const time=clock.getElapsedTime();
+
+ controls.update();
+
+ // Slow tree rotation.
+ tree.rotation.y+=.00055;
+
+ // Independent gentle twinkle.
+ for(const b of bulbs){
+
+  const pulse=.5+.5*Math.sin(
+   time*b.speed+b.phase
+  );
+
+  b.mesh.material.emissiveIntensity=
+   b.base+pulse*.55;
+
+  b.mesh.scale.setScalar(.9+pulse*.15);
+ }
+
+ // Star breathing glow.
+ star.material.emissiveIntensity=
+  1.45+.25*(.5+.5*Math.sin(time*.8));
+
+ starLight.intensity=
+  30+8*(.5+.5*Math.sin(time*.8));
+
+ // Snowfall.
+ const positions=snow.geometry.attributes.position.array;
+
+ for(let i=0;i<snowCount;i++){
+
+  const j=i*3;
+
+  positions[j+1]-=snowSpeeds[i]*.012;
+  positions[j]+=.002*Math.sin(time*.4+i);
+
+  if(positions[j+1]<-.2){
+
+   positions[j+1]=10;
+   positions[j]=random(-7,7);
+   positions[j+2]=random(-5,5);
+  }
+ }
+
+ snow.geometry.attributes.position.needsUpdate=true;
+
+ renderer.render(scene,camera);
+}
+
+animate();
+
+document.querySelector('#loading').style.display='none';
+
+// =====================================
+// 14. RESPONSIVE
+// =====================================
+
+addEventListener('resize',()=>{
+
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+});
+
+</script>
+</body>
+</html>
